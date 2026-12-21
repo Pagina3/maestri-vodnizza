@@ -44,7 +44,7 @@ const CATEGORY_STAGES: CategoryStage[] = [
     swatches: ['#6E3A24'],
     ambientGlow:
       'radial-gradient(ellipse at 67% 50%, rgba(168, 108, 52, 0.34) 0%, rgba(110, 58, 36, 0.24) 40%, #19160f 70%)',
-    priceFrom: 290990,
+    priceFrom: 449990,
     ctaLabel: 'VER SOFÁS',
   },
   {
@@ -82,7 +82,7 @@ const CATEGORY_STAGES: CategoryStage[] = [
     swatches: ['#4A494C'],
     ambientGlow:
       'radial-gradient(ellipse at 67% 50%, rgba(182, 128, 72, 0.30) 0%, rgba(92, 54, 28, 0.22) 40%, #19160f 70%)',
-    priceFrom: 749990,
+    priceFrom: 789990,
     ctaLabel: 'VER COMEDORES',
   },
   {
@@ -101,7 +101,7 @@ const CATEGORY_STAGES: CategoryStage[] = [
     swatches: ['#DDD4C5'],
     ambientGlow:
       'radial-gradient(ellipse at 67% 50%, rgba(210, 192, 162, 0.28) 0%, rgba(120, 102, 82, 0.22) 40%, #19160f 70%)',
-    priceFrom: 85990,
+    priceFrom: 160000,
     ctaLabel: 'VER RESPALDOS',
   },
   {
@@ -139,7 +139,7 @@ const CATEGORY_STAGES: CategoryStage[] = [
     swatches: ['#0D5E63'],
     ambientGlow:
       'radial-gradient(ellipse at 67% 50%, rgba(13, 94, 99, 0.34) 0%, rgba(10, 56, 60, 0.24) 40%, #19160f 70%)',
-    priceFrom: 179990,
+    priceFrom: 189990,
     ctaLabel: 'VER PUFFS',
   },
   {
@@ -158,7 +158,7 @@ const CATEGORY_STAGES: CategoryStage[] = [
     swatches: ['#C98C47'],
     ambientGlow:
       'radial-gradient(ellipse at 67% 50%, rgba(196, 134, 72, 0.34) 0%, rgba(120, 74, 34, 0.24) 40%, #19160f 70%)',
-    priceFrom: 159990,
+    priceFrom: 189990,
     ctaLabel: 'VER MESAS DE CENTRO',
   },
 ];
@@ -459,12 +459,33 @@ export const BrumaCarousel: React.FC<BrumaCarouselProps> = ({
   const featuredProduct = current.featuredProductId
     ? products.find((p) => p.id === current.featuredProductId)
     : undefined;
-  const categoryLiveItems = products.filter((p) => p.category === current.category && !p.priceOnRequest && p.basePrice > 0);
-  const livePriceFrom = categoryLiveItems.length > 0
-    ? Math.min(...categoryLiveItems.map((p) => p.basePrice))
-    : current.priceFrom;
-  const priceChars = livePriceFrom
-    ? livePriceFrom.toLocaleString('es-CL').split('')
+  const categoryProducts = products.filter((p) => p.category === current.category);
+  const categoryLiveItems = categoryProducts.filter(
+    (p) => !p.priceOnRequest && p.basePrice > 0
+  );
+  const categoryMinPrice =
+    categoryLiveItems.length > 0
+      ? Math.min(...categoryLiveItems.map((p) => p.basePrice))
+      : undefined;
+  const displayPrice =
+    featuredProduct && !featuredProduct.priceOnRequest && featuredProduct.basePrice > 0
+      ? featuredProduct.basePrice
+      : (categoryMinPrice ?? current.priceFrom);
+  const displaySubLabel =
+    categoryProducts.length > 0
+      ? current.subLabel.replace(/\d+ MODELOS/i, `${categoryProducts.length} MODELOS`)
+      : current.subLabel;
+  const displayTastes = current.tastes.map((taste) => {
+    if (categoryProducts.length > 0 && /^\d+ MODELOS$/i.test(taste)) {
+      return `${categoryProducts.length} MODELOS`;
+    }
+    if (categoryMinPrice !== undefined && /^DESDE \$[\d.]+$/i.test(taste)) {
+      return `DESDE $${categoryMinPrice.toLocaleString('es-CL')}`;
+    }
+    return taste;
+  });
+  const priceChars = displayPrice
+    ? displayPrice.toLocaleString('es-CL').split('')
     : [];
   let letterCounter = 0;
 
@@ -532,7 +553,7 @@ export const BrumaCarousel: React.FC<BrumaCarouselProps> = ({
                       }
                       style={{ cursor: 'pointer' }}
                     >
-                      <img src={stage.image} alt="" />
+                      <img src={stageProduct?.image || stage.image} alt="" />
                     </div>
                     {stage.swatches.map((hex, swIdx) => (
                       <span
@@ -603,22 +624,22 @@ export const BrumaCarousel: React.FC<BrumaCarouselProps> = ({
             key={`${current.id}-copy`}
             className={hasChanged ? 'copy-stage-animate' : undefined}
           >
-            <div className="sub-label copy-stagger-1">✳ {current.subLabel}</div>
+            <div className="sub-label copy-stagger-1">✳ {displaySubLabel}</div>
             <p className="copy-stagger-2">{current.desc}</p>
 
             <div className="tastes copy-stagger-3">
-              {current.tastes.map((taste) => (
+              {displayTastes.map((taste) => (
                 <span key={taste}>{taste}</span>
               ))}
             </div>
           </div>
 
           <div className="buy-row">
-            {current.priceFrom ? (
+            {displayPrice ? (
               <div
                 className="price"
                 aria-live="polite"
-                aria-label={`Desde $${current.priceFrom.toLocaleString('es-CL')}`}
+                aria-label={`Precio $${displayPrice.toLocaleString('es-CL')}`}
               >
                 <span>$&#160;</span>
                 {priceChars.map((ch, slotIdx) => {

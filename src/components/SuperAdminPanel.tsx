@@ -60,6 +60,12 @@ const ORDER_STATUS_OPTIONS = [
   { value: 'CANCELADO', label: 'Cancelado' },
 ];
 
+function parseClpInput(raw: string): number {
+  const digits = String(raw ?? '').replace(/\D/g, '');
+  if (!digits) return NaN;
+  return Number(digits);
+}
+
 function statusBadgeClass(status: string): string {
   const s = status.toUpperCase();
   if (s === 'PAGADO' || s === 'ENTREGADO') return 'admin-badge admin-badge--paid';
@@ -293,14 +299,15 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onExit }) => {
     setProdSaving(true);
     setProdError('');
     try {
-      let cleanBasePrice = Math.max(0, Math.round(Number(draftBasePrice) || 0));
+      const parsedBase = parseClpInput(draftBasePrice);
+      let cleanBasePrice = Number.isFinite(parsedBase) ? Math.max(0, Math.round(parsedBase)) : 0;
       const sizePrices: Record<string, number> = {};
       if (editingProduct.sizes.length === 1) {
         sizePrices[editingProduct.sizes[0].id] = cleanBasePrice;
       } else {
         const numericValues: number[] = [];
         for (const [sid, val] of Object.entries(draftSizePrices)) {
-          const num = Math.round(Number(val));
+          const num = Math.round(parseClpInput(val));
           if (Number.isFinite(num) && num >= 0) {
             sizePrices[sid] = num;
             numericValues.push(num);
@@ -311,11 +318,12 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onExit }) => {
         }
       }
 
+      const parsedCompare = parseClpInput(draftComparePrice);
       const patch: ProductOverride = {
         basePrice: cleanBasePrice,
         compareAtPrice:
-          draftComparePrice.trim() && Number(draftComparePrice) > 0
-            ? Math.round(Number(draftComparePrice))
+          draftComparePrice.trim() && Number.isFinite(parsedCompare) && parsedCompare > 0
+            ? Math.round(parsedCompare)
             : undefined,
         priceOnRequest: draftPriceOnReq,
         hidden: draftHidden,
@@ -1013,7 +1021,7 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onExit }) => {
                     </label>
                     <input
                       id="prod-base-price"
-                      type="number"
+                      type="text"
                       inputMode="numeric"
                       min={0}
                       className="admin-input"
@@ -1033,7 +1041,7 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onExit }) => {
                     <label htmlFor="prod-compare-price">Precio anterior / oferta (opcional)</label>
                     <input
                       id="prod-compare-price"
-                      type="number"
+                      type="text"
                       inputMode="numeric"
                       min={0}
                       placeholder="Dejar vacío si no está en oferta"
@@ -1058,7 +1066,7 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({ onExit }) => {
                                 <strong>{cleanName}</strong> · {s.dimensions}
                               </span>
                               <input
-                                type="number"
+                                type="text"
                                 inputMode="numeric"
                                 min={0}
                                 className="admin-input"
